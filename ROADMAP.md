@@ -19,11 +19,13 @@ What exists today, what was investigated, and what is deliberately not built yet
 
 **Mistral Vibe is read** (`vibe.js`): both of its engines, checked against real sessions of Vibe 2.26.1, with its sub-agents. Pictures are not shown.
 
+**Google Antigravity is read** (`antigravity.js`): the conversations of the Antigravity IDE (one SQLite file each, steps kept as protobuf), sub-agents included. The format is undocumented; the reader was written against real conversations of July–September 2026. Conversations in the earlier `.pb` format and pictures are not shown.
+
 The rest is researched, not built. Reading another tool needs one adapter each. A web research pass found that **almost every format is undocumented or reverse-engineered and sources disagree**, and no real log of these tools was available to test against, so no adapter was written blind. Ranking if/when someone wants to take one (sources are third-party; verify against a real install first):
 
 | Tool | Where logs live (per sources) | Fit |
 |---|---|---|
-| Gemini CLI | `~/.gemini/tmp/<project_hash>/chats/` | Official docs confirm the folder, tool I/O and tokens; file format to confirm on a real install. |
+| Gemini CLI | `~/.gemini/tmp/<project_hash>/chats/` | Official docs confirm the folder, tool I/O and tokens; file format to confirm on a real install. Not the same format as Antigravity, although both live under `~/.gemini`. |
 | OpenCode | `~/.local/share/opencode/` | Has explicit parent/child sessions and full token/cost data, but storage changed between versions (SQLite, then JSON, then SQLite again). |
 | Amp | `~/.local/share/amp/threads/T-<uuid>.json` (community sources) | One JSON file per thread; small adapter, small user base. |
 | Cline / Roo | VS Code `globalStorage/.../tasks/<id>/*.json` | Medium; no sub-agents found. |

@@ -95,6 +95,11 @@
           "default": true,
           "description": "%config.vibe.description%"
         },
+        "agentStandup.antigravity": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.antigravity.description%"
+        },
         "agentStandup.claudePath": {
           "type": "string",
           "default": "",
