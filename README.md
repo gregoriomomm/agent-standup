@@ -76,6 +76,16 @@ Sessions of [Mistral Vibe](https://github.com/mistralai/mistral-vibe) (Mistral's
 
 Checked against real sessions of Vibe 2.26.1, in both formats. [Watch the 45-second video](https://atoll92.github.io/agent-standup/media/promo-vibe.mp4) ([en français](https://atoll92.github.io/agent-standup/media/promo-vibe-fr.mp4)).
 
+## Antigravity sessions too
+
+Conversations of Google Antigravity (the agent of the Antigravity IDE) appear next to your Claude Code sessions: in the session list (project “Antigravity”), on the board, and in the live call when one of them is the session you last typed in. Nothing to set up: the app reads the files Antigravity already writes in `~/.gemini/antigravity/conversations`, and never writes there (each file is read from a copy in the temporary folder, so no lock or journal is ever left beside Antigravity's own).
+
+- **What is shown:** what you typed, what the agent says and what it thought, each command with its real output and whether it failed, files it read or wrote, folders it listed, pages it fetched, MCP calls, the permissions it asks you for, token counts, the end of each turn, and **its sub-agents**: each one joins the call under the role the lead gave it, with its task, its own commands, and the message it sends back as its report.
+- **Not shown:** conversations in the earlier format (`<id>.pb` files, which are not readable), pictures, and the browser sub-agent's own steps (it shows as one call).
+- **How it was made:** Antigravity's format is not documented. The reader was written against real conversations of Antigravity IDE (July–September 2026), field by field; a later version of Antigravity may move things. A conversation that cannot be read shows as an empty call, never as an error, and never stops the other sessions.
+- **Needs** Node 22.5 or later (it has SQLite built in) or the `sqlite3` command (macOS has it).
+- **Turn it off or point it elsewhere:** in VS Code, the setting `agentStandup.antigravity`; anywhere else `AGENT_STANDUP_ANTIGRAVITY=off`, or `AGENT_STANDUP_ANTIGRAVITY=/path/to/antigravity-home` (command line: `--antigravity off` or `--antigravity DIR`). With `--projects DIR`, Antigravity sessions are only read if you also pass `--antigravity`.
+
 ## Cowork sessions too
 
 Sessions of Cowork (a tab of the Claude desktop app) appear next to your Claude Code sessions: in the session list (project “Cowork”), on the board, and in the live call when one of them is the most recent. Nothing to set up: Cowork records its sessions in the format of Claude Code, in the desktop app's own folder (`local-agent-mode-sessions`). Agent Standup reads them there and never writes there.
@@ -139,7 +149,7 @@ The header shows how full the lead's context is (`ctx 62%`, orange then red, wit
 | **Neovim** *(not tested here)* | call `vim.fn.system('agent-standup status --here')` from a timer and show the result in your statusline plugin; `agent-standup status --json` gives machine-readable output. |
 | **JetBrains IDEs** *(not native yet)* | *Settings → Tools → External Tools → +*: program `npx`, arguments `-y @double_geste/agent-standup --open`, working directory `$ProjectFileDir$`. |
 
-Codex and Mistral Vibe sessions are read as well (see [Codex sessions too](#codex-sessions-too) and [Mistral Vibe sessions too](#mistral-vibe-sessions-too)), and so are the Cowork sessions of the Claude desktop app (see [Cowork sessions too](#cowork-sessions-too)). Other agent tools (Gemini CLI, OpenCode…) are researched in [ROADMAP.md](ROADMAP.md): their log formats are mostly undocumented, so no adapter is shipped for them yet.
+Codex, Mistral Vibe and Google Antigravity sessions are read as well (see [Codex sessions too](#codex-sessions-too), [Mistral Vibe sessions too](#mistral-vibe-sessions-too) and [Antigravity sessions too](#antigravity-sessions-too)), and so are the Cowork sessions of the Claude desktop app (see [Cowork sessions too](#cowork-sessions-too)). Other agent tools (Gemini CLI, OpenCode…) are researched in [ROADMAP.md](ROADMAP.md): their log formats are mostly undocumented, so no adapter is shipped for them yet.
 
 ## Languages
 Pick one in ⚙ → Language: **English, Français, 繁體中文, 简体中文, Español, Deutsch, Dansk, Português (Brasil), 日本語, 한국어**. The interface (menus, chips, tooltips, recap) is translated; VS Code's command titles, setting descriptions and status bar follow VS Code's own display language. English and French are written by hand; the other languages are **AI-drafted and not yet reviewed by native speakers**, so corrections are very welcome: each language is one small JSON file (`public/locales/<code>.json`), see [public/locales/README.md](public/locales/README.md) to fix or add one (`npm run i18n` checks the files). The [website](https://agent-standup.com) and the landing page exist in the same ten languages, with the same caveat; their files are in `website/locales/` and `landing/locales/`. The words the agents say stay in the language of your session, unless the call is held in French, Spanish or Brazilian Portuguese (see [Translation](#translation-french-spanish-brazilian-portuguese)); the little banter lines exist in these three languages and in English, the demo in English and French.
@@ -242,6 +252,7 @@ The first click on **Join** is required by browsers to allow sound.
 | `agentStandup.charactersPath` | _(empty)_ | Folder with your own character images (default `~/.agent-standup/characters`) |
 | `agentStandup.codex` | `true` | Also show Codex sessions (read from `~/.codex/sessions`, or `$CODEX_HOME`). Turn off to show Claude Code sessions only |
 | `agentStandup.vibe` | `true` | Also show Mistral Vibe sessions (read from `~/.vibe/logs/session`, or `$VIBE_HOME`). Turn off to leave them out |
+| `agentStandup.antigravity` | `true` | Also show Google Antigravity sessions (read from `~/.gemini/antigravity/conversations`). Turn off to leave them out |
 | `agentStandup.claudePath` | _(auto)_ | Full path to the Claude Code executable if it isn't found automatically (needed only for translation) |
 | `agentStandup.autoOpen` | `false` | Open the call when VS Code starts |
 | `agentStandup.onlyThisWorkspace` | `true` | Follow only sessions started in the open folder (falls back to the newest session if there is none) |

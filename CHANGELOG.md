@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Google Antigravity sessions in the call.** The conversations of the Antigravity IDE's agent are listed (project “Antigravity”), on the board, and played as a call: what you typed, what the agent says and thinks, its commands with their output, the files it reads and writes, MCP calls, token counts, and its sub-agents with their orders and their reports. Read from `~/.gemini/antigravity/conversations`, from a copy, never written to. Turn off with `agentStandup.antigravity`, `--antigravity off` or `AGENT_STANDUP_ANTIGRAVITY=off`. Needs Node 22.5+ or the `sqlite3` command.
+
 ## 1.35.0
 - **Artifacts made from a claude.ai template are shown in the call.** When Claude builds a design or a document from one of claude.ai's Artifact types (a Claude Design booklet, for instance), the window used to say “No preview here” for the whole session. It now shows each page as Claude publishes it, a few seconds each, under the name the canvas gives it (“03 · Day 1 – Session”). claude.ai lets no other page show its own, so each page is put together from the session file, as for any artifact; its scripts do not run and nothing is fetched unless you load its libraries.
 - **The whole document, once it is made.** When the lead says it is done, the window shows every page of the document at once. Click it in the line of files and it opens laid out as on the claude.ai canvas, rows and titles included, at the width of the window, to scroll through.
