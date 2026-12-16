@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "agent-standup": {
+      "command": "node",
+      "args": ["bin/mcp.js"],
+      "description": "Agent Standup MCP server (Beads task exchange, inter-agent bus, KGIF v1.0 knowledge graph, live feature toggles)"
+    },
+    "deduckit-codemode": {
+      "type": "http",
+      "url": "${DEDUCKIT_MCP_URL:-http://127.0.0.1:8000/ks/api/v1/mcp/codemode}",
+      "description": "DeDuckit Code Mode MCP (shared DuckDB Beads, Exchange Bus, KGIF v1.0, Platform Catalog & Modernization Harness)"
+    }
+  }
+}
