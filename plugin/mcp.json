@@ -9,6 +9,11 @@
       "type": "http",
       "url": "${DEDUCKIT_MCP_URL:-http://127.0.0.1:8000/ks/api/v1/mcp/codemode}",
       "description": "DeDuckit Code Mode MCP (shared DuckDB Beads, Exchange Bus, KGIF v1.0, Platform Catalog & Modernization Harness)"
+    },
+    "aalm-studio": {
+      "type": "http",
+      "url": "${AALM_MCP_URL:-http://127.0.0.1:8080/mcp}",
+      "description": "AALM Studio Central Board & Journeys MCP (wire-compatible Beads, Connected Agents, Plugins & KGIF v1.0)"
     }
   }
 }

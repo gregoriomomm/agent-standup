@@ -65,5 +65,27 @@ describe('BoardBridge (synced from agent-board)', () => {
     assert.equal(round.nodes.length, parsed.nodes.length);
     assert.equal(round.edges.length, parsed.edges.length);
   });
+
+  it('tracks installed plugins on agents, beads.prime, and close_reason', () => {
+    const b = BoardBridge.inMemory();
+    const ag = b.registerAgent({
+      agent_id: 'agy-1',
+      agent_type: 'antigravity',
+      app_name: 'aalm-studio',
+      plugins: ['aalm-autopilot', 'beads-bridge'],
+    });
+    assert.deepEqual(ag.plugins, ['aalm-autopilot', 'beads-bridge']);
+
+    const bd = b.createBead({ id: 'bd-p1', title: 'Sync plugin registry', project: 'aalm-studio' });
+    b.closeBead(bd.id, 'synced across repos');
+    assert.equal(b.listBeads({ project: 'aalm-studio' })[0].close_reason, 'synced across repos');
+
+    const prime = b.primeSummary({ project: 'aalm-studio', agent_id: 'agy-1' });
+    assert.equal(prime.counts.connected_agents, 1);
+
+    const parsed = fromJsonl(b.exportKgifJsonl());
+    assert.ok(parsed.nodes.some((n) => n.id === 'plugin:aalm-autopilot'));
+    assert.ok(parsed.edges.some((e) => e.rel_type === 'USES_PLUGIN'));
+  });
 });
 
