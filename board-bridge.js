@@ -230,6 +230,7 @@ class BoardBridge {
     if (patch.project != null) cur.project = String(patch.project);
     if ('assignee' in patch) cur.assignee = patch.assignee ? String(patch.assignee) : null;
     if (Array.isArray(patch.labels)) cur.labels = patch.labels.map(String);
+    if ('close_reason' in patch) cur.close_reason = patch.close_reason ? String(patch.close_reason) : null;
     cur.updated_at = nowSecs();
     this._save();
     return this._hydrateBead(cur);
@@ -239,8 +240,35 @@ class BoardBridge {
     return this.updateBead(id, { status: 'in_progress', assignee: agentId });
   }
 
-  closeBead(id) {
-    return this.updateBead(id, { status: 'closed' });
+  closeBead(id, reason = null) {
+    const cleanReason = reason && String(reason).trim() ? String(reason).trim() : null;
+    return this.updateBead(id, { status: 'closed', ...(cleanReason ? { close_reason: cleanReason } : {}) });
+  }
+
+  primeSummary({ project, agent_id } = {}) {
+    const features = this.listFeatures();
+    const beadsOn = this.isFeatureEnabled('beads');
+    const exchangeOn = this.isFeatureEnabled('exchange');
+    const ready_beads = beadsOn ? this.readyBeads(project) : [];
+    const allBeads = beadsOn ? this.listBeads({ project }) : [];
+    const connected_agents = exchangeOn ? this.listConnectedAgents() : [];
+    const pending_exchanges = exchangeOn ? this.listExchanges({ to_agent: agent_id, project, status: 'pending', limit: 25 }) : [];
+    return {
+      project: project || 'all',
+      agent_id: agent_id || null,
+      features,
+      counts: {
+        ready_beads: ready_beads.length,
+        in_progress_beads: allBeads.filter((b) => b.status === 'in_progress').length,
+        blocked_beads: allBeads.filter((b) => b.status === 'blocked').length,
+        total_beads: allBeads.length,
+        connected_agents: connected_agents.length,
+        pending_exchanges: pending_exchanges.length,
+      },
+      ready_beads,
+      connected_agents,
+      pending_exchanges,
+    };
   }
 
   addBeadDep(blockerId, blockedId, depType = 'blocks') {
@@ -281,6 +309,7 @@ class BoardBridge {
       workspace: String(input.workspace || ''),
       branch: input.branch ? String(input.branch) : null,
       capabilities: Array.isArray(input.capabilities) ? input.capabilities.map(String) : [],
+      plugins: Array.isArray(input.plugins) ? input.plugins.map(String) : [],
       status: String(input.status || 'online'),
       last_seen: nowSecs(),
       metadata: input.metadata && typeof input.metadata === 'object' ? input.metadata : {},
@@ -382,7 +411,7 @@ class BoardBridge {
         nodeMap.set(agId, {
           id: agId,
           labels: ['Agent', 'ConnectedAgent'],
-          props: { agent_id: ag.agent_id, agent_type: ag.agent_type, status: ag.status, workspace: ag.workspace, branch: ag.branch },
+          props: { agent_id: ag.agent_id, agent_type: ag.agent_type, status: ag.status, workspace: ag.workspace, branch: ag.branch, plugins: ag.plugins || [] },
           space_id: DEFAULT_SPACE_ID,
           tenant_id: DEFAULT_TENANT_ID,
         });
@@ -393,6 +422,18 @@ class BoardBridge {
         const e2 = { id: deriveEdgeId(agId, appId, 'WORKS_ON'), src: agId, dst: appId, rel_type: 'WORKS_ON', props: { branch: ag.branch } };
         edgeMap.set(e1.id, e1);
         edgeMap.set(e2.id, e2);
+        if (this.isFeatureEnabled('plugins')) {
+          for (const rawPl of ag.plugins || []) {
+            const pl = String(rawPl || '').trim();
+            if (!pl) continue;
+            const plId = `plugin:${pl}`;
+            if (!nodeMap.has(plId)) {
+              nodeMap.set(plId, { id: plId, labels: ['Plugin'], props: { name: pl }, space_id: DEFAULT_SPACE_ID, tenant_id: DEFAULT_TENANT_ID });
+            }
+            const ePl = { id: deriveEdgeId(agId, plId, 'USES_PLUGIN'), src: agId, dst: plId, rel_type: 'USES_PLUGIN', props: {} };
+            edgeMap.set(ePl.id, ePl);
+          }
+        }
       }
 
       for (const s of liveSessions || []) {
@@ -484,16 +525,17 @@ class BoardBridge {
       tools.push(
         { name: 'beads.list', description: 'List durable Beads tasks.', inputSchema: { type: 'object', properties: { status: { type: 'string' }, project: { type: 'string' }, assignee: { type: 'string' } } } },
         { name: 'beads.ready', description: 'List open Beads tasks with zero unclosed blockers.', inputSchema: { type: 'object', properties: { project: { type: 'string' } } } },
+        { name: 'beads.prime', description: 'Return compact session-start context summary (connected agents, plugins, ready beads, pending exchanges).', inputSchema: { type: 'object', properties: { project: { type: 'string' }, agent_id: { type: 'string' } } } },
         { name: 'beads.create', description: 'Create a Bead task.', inputSchema: { type: 'object', required: ['title'], properties: { title: { type: 'string' }, project: { type: 'string' }, priority: { type: 'integer' } } } },
         { name: 'beads.claim', description: 'Claim a Bead task for an agent.', inputSchema: { type: 'object', required: ['id', 'agent_id'], properties: { id: { type: 'string' }, agent_id: { type: 'string' } } } },
-        { name: 'beads.close', description: 'Close a Bead task.', inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } } },
+        { name: 'beads.close', description: 'Close a Bead task with optional reason.', inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, reason: { type: 'string' } } } },
         { name: 'beads.depend', description: 'Add blocker_id -> blocked_id dependency.', inputSchema: { type: 'object', required: ['blocker_id', 'blocked_id'], properties: { blocker_id: { type: 'string' }, blocked_id: { type: 'string' } } } },
         { name: 'beads.handoff', description: 'Hand off a Bead and emit an exchange message.', inputSchema: { type: 'object', required: ['id', 'from_agent', 'to_agent'], properties: { id: { type: 'string' }, from_agent: { type: 'string' }, to_agent: { type: 'string' }, note: { type: 'string' } } } },
       );
     }
     if (this.isFeatureEnabled('exchange')) {
       tools.push(
-        { name: 'agents.register', description: 'Register or heartbeat a connected agent.', inputSchema: { type: 'object', required: ['agent_id'], properties: { agent_id: { type: 'string' }, agent_type: { type: 'string' }, app_name: { type: 'string' } } } },
+        { name: 'agents.register', description: 'Register or heartbeat a connected agent (with installed plugins and capabilities).', inputSchema: { type: 'object', required: ['agent_id'], properties: { agent_id: { type: 'string' }, agent_type: { type: 'string' }, app_name: { type: 'string' }, plugins: { type: 'array', items: { type: 'string' } } } } },
         { name: 'agents.list', description: 'List connected agents.', inputSchema: { type: 'object', properties: {} } },
         { name: 'exchange.publish', description: 'Publish an exchange message.', inputSchema: { type: 'object', required: ['from_agent', 'topic'], properties: { from_agent: { type: 'string' }, to_agent: { type: 'string' }, topic: { type: 'string' }, payload: { type: 'object' } } } },
         { name: 'exchange.list', description: 'List exchange messages.', inputSchema: { type: 'object', properties: { to_agent: { type: 'string' }, project: { type: 'string' }, status: { type: 'string' } } } },
@@ -528,6 +570,9 @@ class BoardBridge {
       case 'beads.ready':
         this._require('beads');
         return { beads: this.readyBeads(args.project) };
+      case 'beads.prime':
+        this._require('beads');
+        return this.primeSummary(args);
       case 'beads.create':
         this._require('beads');
         return { bead: this.createBead(args) };
@@ -536,7 +581,7 @@ class BoardBridge {
         return { bead: this.claimBead(args.id, args.agent_id) };
       case 'beads.close':
         this._require('beads');
-        return { bead: this.closeBead(args.id) };
+        return { bead: this.closeBead(args.id, args.reason) };
       case 'beads.depend':
         this._require('beads');
         this.addBeadDep(args.blocker_id, args.blocked_id, args.dep_type || 'blocks');
